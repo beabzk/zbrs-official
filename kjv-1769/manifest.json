@@ -1,0 +1,47 @@
+﻿{
+  "zbrs_version": "1.0",
+  "repository": {
+    "id": "kjv-1769",
+    "name": "King James Version (1769)",
+    "description": "The 1769 Oxford Standard Text of the King James Bible",
+    "version": "1.0.0",
+    "language": {
+      "code": "en",
+      "name": "English",
+      "direction": "ltr"
+    },
+    "translation": {
+      "type": "formal",
+      "year": 1769,
+      "copyright": "Public Domain (most jurisdictions); in the UK, reproduction of the Authorized Version is controlled by Crown prerogative.",
+      "license": "public-domain",
+      "source": "1769 Oxford Standard Text"
+    },
+    "publisher": {
+      "name": "Zaphnath Official",
+      "url": "https://github.com/beabzk/zbrs-official",
+      "contact": "https://github.com/beabzk/zbrs-official/issues"
+    },
+    "created_at": "2025-08-04T09:16:41.303Z",
+    "updated_at": "2025-08-12T06:12:00.2133872Z"
+  },
+  "content": {
+    "books_count": 66,
+    "testament": {
+      "old": 39,
+      "new": 27
+    },
+    "features": {
+      "audio": false,
+      "cross_references": false,
+      "footnotes": false,
+      "study_notes": false
+    }
+  },
+  "technical": {
+    "encoding": "UTF-8",
+    "compression": "none",
+    "checksum": "sha256:9dfc248fbb686870254477d5517b7d69cfa93389948f13ba0d262a3e80c4668f",
+    "size_bytes": 6234808
+  }
+}

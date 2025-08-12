@@ -1,0 +1,21 @@
+{
+  "zbrs_version": "1.0",
+  "generated_at": "2025-08-12T07:27:53+03:00",
+  "translations": [
+    {
+      "id": "kjv-1769",
+      "name": "King James Version (1769)",
+      "url": "https://raw.githubusercontent.com/beabzk/zbrs-official/main/kjv-1769/manifest.json",
+      "language": {
+        "code": "en",
+        "name": "English",
+        "direction": "ltr"
+      },
+      "license": "public-domain",
+      "verified": true,
+      "last_updated": "2025-08-12T04:27:53Z",
+      "description": "The 1769 Oxford Standard Text of the King James Bible",
+      "tags": ["english", "kjv", "1769"]
+    }
+  ]
+}
