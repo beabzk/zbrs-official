@@ -30,7 +30,6 @@ function Get-IncludedFileItems([string]$baseDir, [string]$relBase, [string[]]$ex
   foreach ($f in $files) {
     $rel = $f.FullName.Substring((Resolve-Path $relBase).Path.Length) -replace '^[\\/]+'
     $rel = ($rel -replace '\\','/')
-    # Normalize to lower for cross-platform determinism
     $relLower = $rel.ToLowerInvariant()
     [PSCustomObject]@{ File = $f; Rel = $relLower }
   }
@@ -77,10 +76,12 @@ function Update-TranslationManifest([string]$trDir, [string]$checksumHex, [int64
   ($json | ConvertTo-Json -Depth 32) | Set-Content -LiteralPath $manPath -Encoding utf8
 }
 
-function Update-RepoManifest([string]$root, [string]$checksumHex, [int64]$sizeBytes) {
+function Update-RepoManifest([string]$root, $translationSummaries) {
   $manPath = Join-Path $root 'manifest.json'
   if (-not (Test-Path $manPath)) { return }
+
   $json = Get-Content -LiteralPath $manPath -Raw | ConvertFrom-Json
+
   if (-not $json.technical) { $json | Add-Member -NotePropertyName technical -NotePropertyValue (@{}) }
   if (-not ($json.technical.PSObject.Properties.Name -contains 'encoding') -or [string]::IsNullOrWhiteSpace([string]$json.technical.encoding)) {
     if (-not ($json.technical.PSObject.Properties.Name -contains 'encoding')) {
@@ -92,13 +93,29 @@ function Update-RepoManifest([string]$root, [string]$checksumHex, [int64]$sizeBy
       $json.technical | Add-Member -NotePropertyName compression -NotePropertyValue 'none'
     } else { $json.technical.compression = 'none' }
   }
-  $json.technical.checksum = "sha256:$checksumHex"
-  $json.technical.size_bytes = [int64]$sizeBytes
+
+  # Parent technical metadata no longer carries aggregate checksum/size.
+  if ($json.technical.PSObject.Properties.Name -contains 'checksum') {
+    $json.technical.PSObject.Properties.Remove('checksum')
+  }
+  if ($json.technical.PSObject.Properties.Name -contains 'size_bytes') {
+    $json.technical.PSObject.Properties.Remove('size_bytes')
+  }
+
+  if ($json.translations -and $translationSummaries) {
+    foreach ($translation in $json.translations) {
+      $match = $translationSummaries | Where-Object { $_.id -eq $translation.id } | Select-Object -First 1
+      if ($match) {
+        if (-not ($translation.PSObject.Properties.Name -contains 'checksum')) { $translation | Add-Member -NotePropertyName checksum -NotePropertyValue $match.checksum } else { $translation.checksum = $match.checksum }
+        if (-not ($translation.PSObject.Properties.Name -contains 'size_bytes')) { $translation | Add-Member -NotePropertyName size_bytes -NotePropertyValue ([int64]$match.size_bytes) } else { $translation.size_bytes = [int64]$match.size_bytes }
+      }
+    }
+  }
+
   if ($json.repository) { $json.repository.updated_at = [DateTime]::UtcNow.ToString('o') }
   ($json | ConvertTo-Json -Depth 32) | Set-Content -LiteralPath $manPath -Encoding utf8
 }
 
-# Determine scope
 $excludeNames = @('manifest.json','README.md')
 $translations = @()
 $repoSummary = $null
@@ -132,10 +149,9 @@ if ($Repo -or $All) {
   }
   $repoRes = Compute-HashFromItems -items $allItems
   $repoSummary = [PSCustomObject]@{ checksum = "sha256:$($repoRes.Hash)"; size_bytes = $repoRes.Size }
-  if ($Update) { Update-RepoManifest -root $Root -checksumHex $repoRes.Hash -sizeBytes $repoRes.Size }
+  if ($Update) { Update-RepoManifest -root $Root -translationSummaries $translations }
 }
 
-# Default behavior if no scope specified: compute all translations and repo summary
 if (-not $TranslationId -and -not $All -and -not $Repo) {
   $All = $true
   $Repo = $true
@@ -157,3 +173,4 @@ $out = [ordered]@{ zbrs_version = '1.0'; root = $Root }
 if ($translations.Count -gt 0) { $out.translations = $translations }
 if ($repoSummary) { $out.repo = $repoSummary }
 $out | ConvertTo-Json -Depth 32
+
